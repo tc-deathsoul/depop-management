@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Depop SKU Manager</title>
+  <style>
+    :root {
+      --bg: #f7f7f2;
+      --surface: #ffffff;
+      --text: #163642;
+      --muted: #66757c;
+      --primary: #1f7a87;
+      --primary-hover: #176976;
+      --border: rgba(50, 60, 70, 0.18);
+      --success: #1f7a87;
+      --warning: #b25a2b;
+      --danger: #c02135;
+      --info: #6f7f87;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 24px rgba(0,0,0,0.06);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1d1f20;
+        --surface: #252829;
+        --text: #f5f7f7;
+        --muted: #a4afb3;
+        --primary: #34b7c5;
+        --primary-hover: #2ca4b0;
+        --border: rgba(255,255,255,0.12);
+        --shadow: 0 8px 24px rgba(0,0,0,0.35);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app-shell {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left h1 {
+      font-size: 30px;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .user-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .stat {
+      padding: 16px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-bottom: 16px;
+      padding-bottom: 2px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 14px;
+      border-bottom: 3px solid transparent;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .section {
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .section-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      background: var(--primary);
+      color: white;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .btn:hover { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: rgba(100,110,120,0.12);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(100,110,120,0.18);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    .btn-small {
+      padding: 7px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+
+    .search-input {
+      max-width: 360px;
+    }
+
+    .filters select {
+      min-width: 180px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      background: var(--surface);
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+      font-size: 13px;
+    }
+
+    th {
+      background: rgba(100,110,120,0.08);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    tr:hover td {
+      background: rgba(100,110,120,0.04);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-listed, .badge-shipped, .badge-admin { background: rgba(31,122,135,.14); color: var(--success); }
+    .badge-sold, .badge-pending, .badge-staff { background: rgba(111,127,135,.14); color: var(--info); }
+    .badge-warning { background: rgba(178,90,43,.14); color: var(--warning); }
+    .badge-cancelled { background: rgba(192,33,53,.14); color: var(--danger); }
+
+    .action-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .icon-btn:hover {
+      background: rgba(100,110,120,0.08);
+    }
+
+    .thumbs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .thumb {
+      width: 34px;
+      height: 34px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .alert {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(178,90,43,.25);
+      background: rgba(178,90,43,.12);
+      color: var(--warning);
+      font-size: 13px;
+    }
+
+    .success-alert {
+      margin-bottom: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(31,122,135,.25);
+      background: rgba(31,122,135,.12);
+      color: var(--success);
+      font-size: 13px;
+    }
+
+    .grid-2, .grid-3, .grid-4 {
+      display: grid;
+      gap: 12px;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .sub-card {
+      padding: 14px;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+
+    .sub-card h3 {
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .modal,
+    .image-modal,
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,.5);
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal.active,
+    .image-modal.active,
+    .auth-screen.active {
+      display: flex;
+    }
+
+    .modal-content {
+      width: min(920px, 100%);
+      max-height: 92vh;
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .close-btn {
+      border: none;
+      background: transparent;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--muted);
+    }
+
+    .image-modal-box {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 10px;
+      max-width: 90vw;
+      max-height: 90vh;
+      border: 1px solid var(--border);
+    }
+
+    .image-modal-box img {
+      max-width: 100%;
+      max-height: 80vh;
+      display: block;
+      border-radius: 12px;
+    }
+
+    .auth-card {
+      width: min(460px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .auth-card h2 {
+      margin-bottom: 6px;
+    }
+
+    .auth-card p {
+      color: var(--muted);
+      margin-bottom: 14px;
+      font-size: 14px;
+    }
+
+    .auth-toggle {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .auth-toggle button {
+      flex: 1;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .details-item {
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(100,110,120,0.04);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1100px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .stats,
+      .grid-4,
+      .grid-3,
+      .grid-2,
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar-left h1 { font-size: 24px; }
+      .section { padding: 12px; }
+      .modal-content { padding: 14px; }
+      table { min-width: 820px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="authScreen" class="auth-screen active">
+    <div class="auth-card">
+      <div class="auth-toggle">
+        <button class="btn" id="showLoginBtn" onclick="switchAuthMode('login')">Login</button>
+        <button class="btn btn-secondary" id="showSignupBtn" onclick="switchAuthMode('signup')">Sign Up</button>
+      </div>
+
+      <div id="authMessage"></div>
+
+      <div id="loginForm">
+        <h2>Login</h2>
+        <p>Login with your saved account.</p>
+        <div class="form-group">
+          <label>Username</label>
+          <input id="loginUsername" type="text" placeholder="Username">
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label>Password</label>
+          <input id="loginPassword" type="password" placeholder="Password">
+        </div>
+        <button class="btn" style="width:100%; margin-top:14px;" onclick="handleLogin()">Login</button>
+      </div>
+
+      <div id="signupForm" class="hidden">
+        <h2>Sign Up</h2>
+        <p>Create an account. The first account becomes admin automatically.</p>
+        <div class="form-group">
+          <label>Username</label>
+          <input id="signupUsername" type="text" placeholder="New username">
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label>Password</label>
+          <input id="signupPassword" type="password" placeholder="New password">
+        </div>
+        <button class="btn" style="width:100%; margin-top:14px;" onclick="handleSignup()">Create Account</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app" class="app-shell" style="display:none;">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Depop SKU Manager</h1>
+        <p class="subtitle">Track inventory, orders, racks, QC, shipping, fees, profit, and staff access</p>
+      </div>
+      <div class="user-pill">
+        <span id="loginStatus">Logged out</span>
+        <button class="icon-btn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card stat">
+        <div class="stat-label">Active Items</div>
+        <div class="stat-value" id="statActiveItems">0</div>
+        <div class="stat-sub">Listed inventory</div>
+      </div>
+      <div class="card stat">
+        <div class="stat-label">Need to Ship</div>
+        <div class="stat-value" id="statNeedToShip">0</div>
+        <div class="stat-sub">Pending orders</div>
+      </div>
+      <div class="card stat">
+        <div class="stat-label">Total Profit</div>
+        <div class="stat-value" id="statTotalProfit">$0.00</div>
+        <div class="stat-sub">After fees and item cost</div>
+      </div>
+      <div class="card stat">
+        <div class="stat-label">Avg Ship Time</div>
+        <div class="stat-value" id="statAvgShip">0</div>
+        <div class="stat-sub">Days</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('inventory', event)">Inventory</button>
+      <button class="tab-btn" onclick="switchTab('orders', event)">Orders</button>
+      <button class="tab-btn" onclick="switchTab('racks', event)">Racks</button>
+      <button class="tab-btn" onclick="switchTab('analytics', event)">Analytics</button>
+      <button class="tab-btn admin-only" onclick="switchTab('archive', event)">Archive</button>
+      <button class="tab-btn admin-only" onclick="switchTab('staff', event)">Staff</button>
+    </div>
+
+    <div id="inventory" class="tab-panel active">
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Inventory</div>
+            <div class="muted">Every item gets an internal ID and a real SKU automatically.</div>
+          </div>
+          <div class="section-actions">
+            <button class="btn" onclick="openModal('addInventoryModal')">+ Add Item</button>
+          </div>
+        </div>
+
+        <div class="controls filters">
+          <input id="inventorySearch" class="search-input" type="text" placeholder="Search SKU, item ID, brand, product type..." oninput="renderInventory()">
+          <select id="inventoryTypeFilter" onchange="renderInventory()"></select>
+          <select id="inventoryRackFilter" onchange="renderInventory()"></select>
+          <select id="inventoryStatusFilter" onchange="renderInventory()">
+            <option value="">All Statuses</option>
+            <option value="Listed">Listed</option>
+            <option value="Sold">Sold</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Item ID</th>
+                <th>Type</th>
+                <th>Brand</th>
+                <th>Size</th>
+                <th>Color</th>
+                <th>Rack</th>
+                <th>Weight</th>
+                <th>Status</th>
+                <th>QC</th>
+                <th>Images</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="orders" class="tab-panel">
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Orders</div>
+            <div class="muted">Orders connect directly to the SKU and inventory item.</div>
+          </div>
+          <div class="section-actions">
+            <button class="btn" onclick="openModal('addOrderModal')">+ New Order</button>
+          </div>
+        </div>
+
+        <div id="urgentOrders"></div>
+
+        <div class="controls filters">
+          <input id="orderSearch" class="search-input" type="text" placeholder="Search order ID, item ID, SKU, buyer..." oninput="renderOrders()">
+          <select id="orderStatusFilter" onchange="renderOrders()">
+            <option value="">All Orders</option>
+            <option value="Need to Ship">Need to Ship</option>
+            <option value="Shipped">Shipped</option>
+          </select>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>SKU</th>
+                <th>Item ID</th>
+                <th>Buyer</th>
+                <th>Sale</th>
+                <th>Shipping</th>
+                <th>Profit</th>
+                <th>Days Since Order</th>
+                <th>Status</th>
+                <th>Tracking</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="racks" class="tab-panel">
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Rack Locations</div>
+            <div class="muted">Preset storage locations for faster item entry and retrieval.</div>
+          </div>
+          <div class="section-actions">
+            <button class="btn" onclick="openModal('addRackModal')">+ Add Rack</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rack</th>
+                <th>Section</th>
+                <th>Category</th>
+                <th>Current</th>
+                <th>Capacity</th>
+                <th>Usage</th>
+                <th>Notes</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="racksBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="analytics" class="tab-panel">
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Analytics</div>
+            <div class="muted">Revenue, fees, costs, and net profit by order.</div>
+          </div>
+        </div>
+
+        <div class="stats" style="margin-bottom:16px;">
+          <div class="card stat">
+            <div class="stat-label">Revenue</div>
+            <div class="stat-value" id="analyticsRevenue">$0.00</div>
+          </div>
+          <div class="card stat">
+            <div class="stat-label">Costs</div>
+            <div class="stat-value" id="analyticsCosts">$0.00</div>
+          </div>
+          <div class="card stat">
+            <div class="stat-label">Fees</div>
+            <div class="stat-value" id="analyticsFees">$0.00</div>
+          </div>
+          <div class="card stat">
+            <div class="stat-label">Net Profit</div>
+            <div class="stat-value" id="analyticsProfit">$0.00</div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>SKU</th>
+                <th>Sale</th>
+                <th>Payment Fee</th>
+                <th>Boosted Fee</th>
+                <th>Total Fees</th>
+                <th>Item Cost</th>
+                <th>Net Profit</th>
+                <th>Margin</th>
+              </tr>
+            </thead>
+            <tbody id="analyticsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="archive" class="tab-panel">
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Archive</div>
+            <div class="muted">Cancelled orders and inventory can be restored anytime.</div>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom:10px;">Cancelled Orders</h3>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>SKU</th>
+                <th>Item ID</th>
+                <th>Buyer</th>
+                <th>Status</th>
+                <th>Restore</th>
+              </tr>
+            </thead>
+            <tbody id="archiveOrdersBody"></tbody>
+          </table>
+        </div>
+
+        <h3 style="margin-bottom:10px;">Cancelled Inventory</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SKU</th>
+                <th>Item ID</th>
+                <th>Type</th>
+                <th>Brand</th>
+                <th>Size</th>
+                <th>Status</th>
+                <th>Restore</th>
+              </tr>
+            </thead>
+            <tbody id="archiveInventoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="staff" class="tab-panel">
+      <div class="card section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Staff Management</div>
+            <div class="muted">Only admins can manage accounts, roles, and deletions.</div>
+          </div>
+        </div>
+
+        <div id="staffMessage"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="staffBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="addInventoryModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2>Add Item</h2>
+        <button class="close-btn" onclick="closeModal('addInventoryModal')">&times;</button>
+      </div>
+
+      <div class="grid-4">
+        <div class="form-group">
+          <label>Item ID</label>
+          <input id="newItemId" type="text" disabled>
+        </div>
+        <div class="form-group">
+          <label>SKU Preview</label>
+          <input id="newSkuPreview" type="text" disabled>
+        </div>
+        <div class="form-group">
+          <label>Product Type</label>
+          <input id="newProductType" list="productTypesList" placeholder="Start typing..." oninput="updateSkuPreview()">
+        </div>
+        <div class="form-group">
+          <label>Subcategory</label>
+          <input id="newSubcategory" type="text" placeholder="Graphic hoodie, cargo pants, etc.">
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-top:12px;">
+        <div class="form-group">
+          <label>Brand</label>
+          <input id="newBrand" type="text" placeholder="Nike" oninput="updateSkuPreview()">
+        </div>
+        <div class="form-group">
+          <label>Size</label>
+          <input id="newSize" list="sizesList" placeholder="M" oninput="updateSkuPreview()">
+        </div>
+        <div class="form-group">
+          <label>Color</label>
+          <input id="newColor" type="text" placeholder="Black" oninput="updateSkuPreview()">
+        </div>
+        <div class="form-group">
+          <label>Rack Location</label>
+          <select id="newRackLocation"></select>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-top:12px;">
+        <div class="form-group">
+          <label>Cost ($)</label>
+          <input id="newCost" type="number" step="0.01" placeholder="15.00">
+        </div>
+        <div class="form-group">
+          <label>List Price ($)</label>
+          <input id="newListPrice" type="number" step="0.01" placeholder="45.00">
+        </div>
+        <div class="form-group">
+          <label>Weight (oz)</label>
+          <input id="newWeight" type="number" step="0.1" placeholder="8">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <input value="Listed" disabled>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <h3>Quality Check</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>QC Notes</label>
+            <textarea id="newNotes" placeholder="Condition, flaws, wash tags, missing pieces, etc."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Images (up to 4)</label>
+            <input id="newImages" type="file" accept="image/*" multiple>
+            <p class="muted" style="margin-top:8px;">Images stay inside the app and can be previewed on-screen.</p>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn" style="width:100%; margin-top:14px;" onclick="addInventoryItem()">Add Item</button>
+    </div>
+  </div>
+
+  <div id="addOrderModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2>Create Order</h2>
+        <button class="close-btn" onclick="closeModal('addOrderModal')">&times;</button>
+      </div>
+
+      <div class="grid-4">
+        <div class="form-group">
+          <label>Order ID</label>
+          <input id="newOrderId" disabled>
+        </div>
+        <div class="form-group">
+          <label>Item</label>
+          <select id="newOrderItemId" onchange="updateOrderItemDetails()"></select>
+        </div>
+        <div class="form-group">
+          <label>Buyer Username</label>
+          <input id="newBuyerUsername" type="text" placeholder="@buyer123">
+        </div>
+        <div class="form-group">
+          <label>Order Date</label>
+          <input id="newOrderDate" type="date">
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-top:12px;">
+        <div class="form-group">
+          <label>Sale Price ($)</label>
+          <input id="newSalePrice" type="number" step="0.01" placeholder="45.00">
+        </div>
+        <div class="form-group">
+          <label>Shipping Tier</label>
+          <input id="newShippingTier" disabled>
+        </div>
+        <div class="form-group">
+          <label>Shipping Cost ($)</label>
+          <input id="newShippingCost" disabled>
+        </div>
+        <div class="form-group">
+          <label>Boosted Listing</label>
+          <select id="newBoosted">
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <h3>Selected Item Details</h3>
+        <div id="orderItemDetails" class="details-grid"></div>
+      </div>
+
+      <button class="btn" style="width:100%; margin-top:14px;" onclick="addOrder()">Create Order</button>
+    </div>
+  </div>
+
+  <div id="shipOrderModal" class="modal">
+    <div class="modal-content" style="max-width:520px;">
+      <div class="modal-head">
+        <h2>Add Tracking</h2>
+        <button class="close-btn" onclick="closeModal('shipOrderModal')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Tracking Number</label>
+        <input id="trackingNumber" type="text" placeholder="1Z999AA10123456784">
+      </div>
+      <div class="form-group" style="margin-top:12px;">
+        <label>Ship Date</label>
+        <input id="shipDate" type="date">
+      </div>
+      <button class="btn" style="width:100%; margin-top:14px;" onclick="confirmShipment()">Confirm Shipment</button>
+    </div>
+  </div>
+
+  <div id="detailsModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-head">
+        <h2>Details</h2>
+        <button class="close-btn" onclick="closeModal('detailsModal')">&times;</button>
+      </div>
+      <div id="detailsContent"></div>
+    </div>
+  </div>
+
+  <div id="addRackModal" class="modal">
+    <div class="modal-content" style="max-width:700px;">
+      <div class="modal-head">
+        <h2>Add Rack</h2>
+        <button class="close-btn" onclick="closeModal('addRackModal')">&times;</button>
+      </div>
+
+      <div class="grid-4">
+        <div class="form-group">
+          <label>Rack Number</label>
+          <input id="newRackNumber" type="text" placeholder="Rack 1">
+        </div>
+        <div class="form-group">
+          <label>Section</label>
+          <input id="newRackSection" type="text" placeholder="A">
+        </div>
+        <div class="form-group">
+          <label>Category</label>
+          <input id="newRackProductType" list="productTypesList" placeholder="Hoodies">
+        </div>
+        <div class="form-group">
+          <label>Capacity</label>
+          <input id="newRackCapacity" type="number" placeholder="25">
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:12px;">
+        <label>Notes</label>
+        <input id="newRackNotes" type="text" placeholder="Top shelf: M-L, bottom shelf: XL-XXL">
+      </div>
+
+      <button class="btn" style="width:100%; margin-top:14px;" onclick="addRack()">Add Rack</button>
+    </div>
+  </div>
+
+  <div id="imageModal" class="image-modal">
+    <div class="image-modal-box">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+        <button class="close-btn" onclick="closeImageModal()">&times;</button>
+      </div>
+      <img id="imageModalImg" src="" alt="Image preview">
+    </div>
+  </div>
+
+  <datalist id="productTypesList"></datalist>
+  <datalist id="sizesList"></datalist>
+
+  <script>
+    const STORAGE_KEYS = {
+      USERS: 'depop_users_v1',
+      CURRENT_USER: 'depop_current_user_v1',
+      APP_DATA: 'depop_shared_app_data_v1'
+    };
+
+    const productTypeOptions = [
+      'Hoodies','Crewnecks','Sweatshirts','Sweatpants','Pants','Jeans','Cargo Pants','Shorts',
+      'Shirts','T-Shirts','Long Sleeve','Polos','Tank Tops','Jackets','Coats','Vests',
+      'Blazers','Suits','Dresses','Skirts','Tops','Bodysuits','Swimwear','Activewear',
+      'Loungewear','Pajamas','Shoes','Sneakers','Boots','Sandals','Heels','Flats',
+      'Hats','Beanies','Caps','Bags','Backpacks','Totes','Wallets','Belts',
+      'Jewelry','Necklaces','Bracelets','Rings','Earrings','Watches','Sunglasses',
+      'Scarves','Gloves','Accessories','Other'
+    ];
+
+    const sizeOptions = [
+      'XXS','XS','S','M','L','XL','XXL','XXXL','One Size',
+      '24','25','26','27','28','29','30','31','32','33','34','35','36','38','40',
+      '28x30','30x30','30x32','32x30','32x32','34x30','34x32','36x30','36x32',
+      '5','6','7','8','9','10','11','12','13'
+    ];
+
+    const productTypeCodes = {
+      'Hoodies':'HDY','Crewnecks':'CRW','Sweatshirts':'SWT','Sweatpants':'SWP',
+      'Pants':'PNT','Jeans':'JNS','Cargo Pants':'CRG','Shorts':'SHT',
+      'Shirts':'SRT','T-Shirts':'TEE','Long Sleeve':'LNG','Polos':'POL','Tank Tops':'TNK',
+      'Jackets':'JKT','Coats':'COT','Vests':'VST','Blazers':'BLZ','Suits':'SUT',
+      'Dresses':'DRS','Skirts':'SKT','Tops':'TOP','Bodysuits':'BDS','Swimwear':'SWM',
+      'Activewear':'ACT','Loungewear':'LNGW','Pajamas':'PJM','Shoes':'SHO','Sneakers':'SNK',
+      'Boots':'BOT','Sandals':'SDL','Heels':'HEL','Flats':'FLT','Hats':'HAT',
+      'Beanies':'BEA','Caps':'CAP','Bags':'BAG','Backpacks':'BPK','Totes':'TOT',
+      'Wallets':'WLT','Belts':'BLT','Jewelry':'JWL','Necklaces':'NCK','Bracelets':'BRC',
+      'Rings':'RNG','Earrings':'EAR','Watches':'WCH','Sunglasses':'SUN','Scarves':'SCF',
+      'Gloves':'GLV','Accessories':'ACC','Other':'OTH'
+    };
+
+    const colorCodes = {
+      'black':'BLK','blue':'BLU','white':'WHT','gray':'GRY','grey':'GRY','red':'RED',
+      'green':'GRN','pink':'PNK','purple':'PUR','yellow':'YLW','orange':'ORG',
+      'brown':'BRN','tan':'TAN','cream':'CRM','beige':'BEI','navy':'NVY',
+      'silver':'SLV','gold':'GLD','multicolor':'MLT'
+    };
+
+    let inventory = [];
+    let orders = [];
+    let racks = [];
+    let archiveInventory = [];
+    let archiveOrders = [];
+    let lastItemNumber = 5;
+    let lastOrderNumber = 4;
+    let currentShipOrderId = null;
+    let currentUser = null;
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    }
+
+    function getCurrentUser() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
+    }
+
+    function saveCurrentUser(user) {
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+      currentUser = user;
+    }
+
+    function clearCurrentUser() {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+      currentUser = null;
+    }
+
+    function saveAppData() {
+      const data = {
+        inventory,
+        orders,
+        racks,
+        archiveInventory,
+        archiveOrders,
+        lastItemNumber,
+        lastOrderNumber
+      };
+      localStorage.setItem(STORAGE_KEYS.APP_DATA, JSON.stringify(data));
+    }
+
+    function loadAppData() {
+      const raw = localStorage.getItem(STORAGE_KEYS.APP_DATA);
+      if (!raw) {
+        initializeSampleData();
+        saveAppData();
+        return;
+      }
+      const data = JSON.parse(raw);
+      inventory = data.inventory || [];
+      orders = data.orders || [];
+      racks = data.racks || [];
+      archiveInventory = data.archiveInventory || [];
+      archiveOrders = data.archiveOrders || [];
+      lastItemNumber = data.lastItemNumber || 5;
+      lastOrderNumber = data.lastOrderNumber || 4;
+    }
+
+    function showAuthMessage(message, type = 'error') {
+      const div = document.getElementById('authMessage');
+      div.innerHTML = `<div class="${type === 'success' ? 'success-alert' : 'alert'}">${message}</div>`;
+    }
+
+    function switchAuthMode(mode) {
+      const loginForm = document.getElementById('loginForm');
+      const signupForm = document.getElementById('signupForm');
+      const showLoginBtn = document.getElementById('showLoginBtn');
+      const showSignupBtn = document.getElementById('showSignupBtn');
+      document.getElementById('authMessage').innerHTML = '';
+
+      if (mode === 'login') {
+        loginForm.classList.remove('hidden');
+        signupForm.classList.add('hidden');
+        showLoginBtn.classList.remove('btn-secondary');
+        showLoginBtn.classList.add('btn');
+        showSignupBtn.classList.remove('btn');
+        showSignupBtn.classList.add('btn-secondary');
+      } else {
+        signupForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+        showSignupBtn.classList.remove('btn-secondary');
+        showSignupBtn.classList.add('btn');
+        showLoginBtn.classList.remove('btn');
+        showLoginBtn.classList.add('btn-secondary');
+      }
+    }
+
+    function handleSignup() {
+      const username = document.getElementById('signupUsername').value.trim();
+      const password = document.getElementById('signupPassword').value.trim();
+
+      if (!username || !password) {
+        showAuthMessage('Enter a username and password.');
+        return;
+      }
+
+      const users = getUsers();
+      const existing = users.find(u => u.username.toLowerCase() === username.toLowerCase());
+      if (existing) {
+        showAuthMessage('That username already exists.');
+        return;
+      }
+
+      const role = users.length === 0 ? 'admin' : 'staff';
+      const newUser = {
+        username,
+        password,
+        role,
+        createdAt: new Date().toISOString()
+      };
+
+      users.push(newUser);
+      saveUsers(users);
+      showAuthMessage(`Account created. ${username} is ${role}. You can log in now.`, 'success');
+      document.getElementById('signupUsername').value = '';
+      document.getElementById('signupPassword').value = '';
+      switchAuthMode('login');
+      document.getElementById('loginUsername').value = username;
+    }
+
+    function handleLogin() {
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+
+      if (!username || !password) {
+        showAuthMessage('Enter your username and password.');
+        return;
+      }
+
+      const users = getUsers();
+      const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+      if (!user) {
+        showAuthMessage('Invalid username or password.');
+        return;
+      }
+
+      saveCurrentUser({ username: user.username, role: user.role });
+      startApp();
+    }
+
+    function logout() {
+      clearCurrentUser();
+      document.getElementById('app').style.display = 'none';
+      document.getElementById('authScreen').classList.add('active');
+      switchAuthMode('login');
+      document.getElementById('loginPassword').value = '';
+    }
+
+    function isAdmin() {
+      return currentUser && currentUser.role === 'admin';
+    }
+
+    function requireAdmin() {
+      if (!isAdmin()) {
+        alert('Only administrator accounts can use this feature.');
+        return false;
+      }
+      return true;
+    }
+
+    function applyRolePermissions() {
+      document.querySelectorAll('.admin-only').forEach(el => {
+        if (isAdmin()) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      const status = `${currentUser.username} (${currentUser.role})`;
+      document.getElementById('loginStatus').textContent = status;
+    }
+
+    function startApp() {
+      loadAppData();
+      document.getElementById('authScreen').classList.remove('active');
+      document.getElementById('app').style.display = 'block';
+      currentUser = getCurrentUser();
+      applyRolePermissions();
+      fillDatalists();
+      renderAll();
+    }
+
+    function switchTab(tabName, e) {
+      if ((tabName === 'archive' || tabName === 'staff') && !isAdmin()) {
+        alert('Only administrator accounts can open this page.');
+        return;
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      e.target.classList.add('active');
+      document.getElementById(tabName).classList.add('active');
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+
+      if (id === 'addInventoryModal') {
+        document.getElementById('newItemId').value = getNextItemId();
+        populateRackSelect();
+        updateSkuPreview();
+      }
+
+      if (id === 'addOrderModal') {
+        document.getElementById('newOrderId').value = getNextOrderId();
+        document.getElementById('newOrderDate').valueAsDate = new Date();
+        populateItemSelect();
+        document.getElementById('orderItemDetails').innerHTML = '';
+        document.getElementById('newShippingTier').value = '';
+        document.getElementById('newShippingCost').value = '';
+      }
+
+      if (id === 'shipOrderModal') {
+        document.getElementById('shipDate').valueAsDate = new Date();
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    function openImageModal(src) {
+      document.getElementById('imageModalImg').src = src;
+      document.getElementById('imageModal').classList.add('active');
+    }
+
+    function closeImageModal() {
+      document.getElementById('imageModal').classList.remove('active');
+    }
+
+    function fillDatalists() {
+      const productList = document.getElementById('productTypesList');
+      productList.innerHTML = '';
+      productTypeOptions.forEach(type => {
+        const option = document.createElement('option');
+        option.value = type;
+        productList.appendChild(option);
+      });
+
+      const sizeList = document.getElementById('sizesList');
+      sizeList.innerHTML = '';
+      sizeOptions.forEach(size => {
+        const option = document.createElement('option');
+        option.value = size;
+        sizeList.appendChild(option);
+      });
+    }
+
+    function normalizeText(text) {
+      return (text || '').toString().trim().replace(/\s+/g, ' ');
+    }
+
+    function makeBrandCode(brand) {
+      const clean = normalizeText(brand).replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      return (clean.slice(0, 4) || 'GEN').padEnd(3, 'X');
+    }
+
+    function makeTypeCode(type) {
+      return productTypeCodes[normalizeText(type)] || (normalizeText(type).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 3) || 'OTH');
+    }
+
+    function makeSizeCode(size) {
+      const clean = normalizeText(size).replace(/\s+/g, '').toUpperCase();
+      return clean || 'OS';
+    }
+
+    function makeColorCode(color) {
+      const clean = normalizeText(color).toLowerCase();
+      if (colorCodes[clean]) return colorCodes[clean];
+      const fallback = clean.replace(/[^a-z0-9]/g, '').toUpperCase();
+      return fallback.slice(0, 3) || 'NA';
+    }
+
+    function getNextItemId() {
+      return 'INV' + String(lastItemNumber + 1).padStart(3, '0');
+    }
+
+    function getNextOrderId() {
+      return 'ORD' + String(lastOrderNumber + 1).padStart(3, '0');
+    }
+
+    function getSkuSequence(baseSku) {
+      const all = [...inventory, ...archiveInventory];
+      const matching = all.filter(item => item.sku && item.sku.startsWith(baseSku + '-'));
+      return String(matching.length + 1).padStart(3, '0');
+    }
+
+    function buildSku(type, brand, size, color) {
+      const part1 = makeTypeCode(type);
+      const part2 = makeBrandCode(brand);
+      const part3 = makeSizeCode(size);
+      const part4 = makeColorCode(color);
+      const base = `${part1}-${part2}-${part3}-${part4}`;
+      const seq = getSkuSequence(base);
+      return `${base}-${seq}`;
+    }
+
+    function updateSkuPreview() {
+      const type = document.getElementById('newProductType').value;
+      const brand = document.getElementById('newBrand').value;
+      const size = document.getElementById('newSize').value;
+      const color = document.getElementById('newColor').value;
+      document.getElementById('newSkuPreview').value = buildSku(type, brand, size, color);
+    }
+
+    function calculateFees(salePrice, shippingCost, boosted = true) {
+      const total = salePrice + shippingCost;
+      const paymentFeePercent = total * 0.033;
+      const paymentFeeFixed = 0.45;
+      const boostedFee = boosted ? salePrice * 0.08 : 0;
+      const totalFees = paymentFeePercent + paymentFeeFixed + boostedFee;
+      return { paymentFeePercent, paymentFeeFixed, boostedFee, totalFees };
+    }
+
+    function calculateProfit(order) {
+      const fees = calculateFees(order.salePrice, order.shippingCost, order.boosted);
+      return (order.salePrice + order.shippingCost) - fees.totalFees - order.itemCost;
+    }
+
+    function shippingFromWeight(weightOz) {
+      const w = Number(weightOz || 0);
+      if (w > 0 && w < 4) return { tier: 'Extra Extra Small', cost: 3.99 };
+      if (w < 8) return { tier: 'Extra Small', cost: 4.99 };
+      if (w < 12) return { tier: 'Small', cost: 5.99 };
+      if (w < 16) return { tier: 'Medium', cost: 7.49 };
+      if (w < 32) return { tier: 'Large', cost: 9.99 };
+      if (w < 160) return { tier: 'Extra Large', cost: 14.99 };
+      return { tier: 'Oversize', cost: 19.99 };
+    }
+
+    function daysSince(dateStr) {
+      const then = new Date(dateStr);
+      const now = new Date();
+      return Math.ceil(Math.abs(now - then) / (1000 * 60 * 60 * 24));
+    }
+
+    function fileToDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function addInventoryItem() {
+      const itemId = getNextItemId();
+      const type = normalizeText(document.getElementById('newProductType').value) || 'Other';
+      const subcategory = normalizeText(document.getElementById('newSubcategory').value);
+      const brand = normalizeText(document.getElementById('newBrand').value);
+      const size = normalizeText(document.getElementById('newSize').value) || 'One Size';
+      const color = normalizeText(document.getElementById('newColor').value) || 'Unknown';
+      const rack = document.getElementById('newRackLocation').value;
+      const cost = parseFloat(document.getElementById('newCost').value || '0');
+      const listPrice = parseFloat(document.getElementById('newListPrice').value || '0');
+      const weight = parseFloat(document.getElementById('newWeight').value || '0');
+      const notes = document.getElementById('newNotes').value;
+      const files = Array.from(document.getElementById('newImages').files || []).slice(0, 4);
+
+      if (!brand || !type || !rack || !cost || !listPrice) {
+        alert('Please fill in product type, brand, rack, cost, and list price.');
+        return;
+      }
+
+      const images = await Promise.all(files.map(fileToDataURL));
+      const sku = buildSku(type, brand, size, color);
+
+      inventory.push({
+        id: itemId,
+        sku,
+        type,
+        subcategory,
+        brand,
+        size,
+        color,
+        rack,
+        cost,
+        listPrice,
+        weight,
+        status: 'Listed',
+        notes,
+        images
+      });
+
+      lastItemNumber++;
+      saveAppData();
+      renderAll();
+      closeModal('addInventoryModal');
+      clearInventoryForm();
+    }
+
+    function clearInventoryForm() {
+      ['newProductType','newSubcategory','newBrand','newSize','newColor','newCost','newListPrice','newWeight','newNotes','newSkuPreview']
+        .forEach(id => document.getElementById(id).value = '');
+      document.getElementById('newImages').value = '';
+      document.getElementById('newItemId').value = '';
+    }
+
+    function getFilteredInventory() {
+      const q = document.getElementById('inventorySearch').value.toLowerCase().trim();
+      const typeFilter = document.getElementById('inventoryTypeFilter').value;
+      const rackFilter = document.getElementById('inventoryRackFilter').value;
+      const statusFilter = document.getElementById('inventoryStatusFilter').value;
+
+      return inventory.filter(item => {
+        const matchesQuery =
+          !q ||
+          item.sku.toLowerCase().includes(q) ||
+          item.id.toLowerCase().includes(q) ||
+          item.brand.toLowerCase().includes(q) ||
+          item.type.toLowerCase().includes(q);
+
+        const matchesType = !typeFilter || item.type === typeFilter;
+        const matchesRack = !rackFilter || item.rack === rackFilter;
+        const matchesStatus = !statusFilter || item.status === statusFilter;
+
+        return matchesQuery && matchesType && matchesRack && matchesStatus;
+      });
+    }
+
+    function renderInventory() {
+      const tbody = document.getElementById('inventoryBody');
+      tbody.innerHTML = '';
+
+      getFilteredInventory().forEach(item => {
+        const qc = item.notes || (item.images && item.images.length) ? 'Checked' : 'Pending';
+        const thumbs = item.images && item.images.length
+          ? `<div class="thumbs">${item.images.map(src => `<img class="thumb" src="${src}" onclick="openImageModal('${src}')">`).join('')}</div>`
+          : '-';
+
+        const cancelBtn = isAdmin()
+          ? `<button class="icon-btn" onclick="cancelInventory('${item.id}')">Cancel</button>`
+          : '';
+
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${item.sku}</strong></td>
+            <td>${item.id}</td>
+            <td>${item.type}</td>
+            <td>${item.brand}</td>
+            <td>${item.size}</td>
+            <td>${item.color}</td>
+            <td>${item.rack}</td>
+            <td>${item.weight ? item.weight + ' oz' : '-'}</td>
+            <td><span class="badge ${item.status === 'Listed' ? 'badge-listed' : 'badge-sold'}">${item.status}</span></td>
+            <td>${qc}</td>
+            <td>${thumbs}</td>
+            <td>
+              <div class="action-row">
+                <button class="icon-btn" onclick="viewInventoryDetails('${item.id}')">Details</button>
+                ${cancelBtn}
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function viewInventoryDetails(itemId) {
+      const item = inventory.find(i => i.id === itemId) || archiveInventory.find(i => i.id === itemId);
+      if (!item) return;
+
+      let html = `
+        <div class="details-grid">
+          <div class="details-item"><strong>SKU:</
+${item.sku}</strong></div>
+          <div class="details-item"><strong>Item ID:</strong><br>${item.id}</div>
+          <div class="details-item"><strong>Type:</strong><br>${item.type}</div>
+          <div class="details-item"><strong>Subcategory:</strong><br>${item.subcategory || '-'}</div>
+          <div class="details-item"><strong>Brand:</strong><br>${item.brand}</div>
+          <div class="details-item"><strong>Size:</strong><br>${item.size}</div>
+          <div class="details-item"><strong>Color:</strong><br>${item.color}</div>
+          <div class="details-item"><strong>Rack:</strong><br>${item.rack}</div>
+          <div class="details-item"><strong>Cost:</strong><br>$${item.cost.toFixed(2)}</div>
+          <div class="details-item"><strong>List Price:</strong><br>$${item.listPrice.toFixed(2)}</div>
+          <div class="details-item"><strong>Weight:</strong><br>${item.weight ? item.weight + ' oz' : '-'}</div>
+          <div class="details-item"><strong>Status:</strong><br>${item.status}</div>
+        </div>
+      `;
+
+      html += `<div class="sub-card"><h3>Quality Check</h3><p class="muted" style="margin-bottom:10px;">${item.notes || 'No QC notes added.'}</p>`;
+      if (item.images && item.images.length) {
+        html += `<div class="thumbs">${item.images.map(src => `<img class="thumb" src="${src}" onclick="openImageModal('${src}')">`).join('')}</div>`;
+      }
+      html += `</div>`;
+
+      document.getElementById('detailsContent').innerHTML = html;
+      openModal('detailsModal');
+    }
+
+    function cancelInventory(itemId) {
+      if (!requireAdmin()) return;
+      if (!confirm('Cancel this inventory item and move it to archive?')) return;
+      const index = inventory.findIndex(i => i.id === itemId);
+      if (index === -1) return;
+      const item = inventory[index];
+      item.status = 'Cancelled';
+      archiveInventory.push(item);
+      inventory.splice(index, 1);
+      saveAppData();
+      renderAll();
+    }
+
+    function populateItemSelect() {
+      const select = document.getElementById('newOrderItemId');
+      select.innerHTML = `<option value="">Select Item</option>`;
+      inventory.filter(i => i.status === 'Listed').forEach(item => {
+        select.innerHTML += `<option value="${item.id}">${item.sku} | ${item.id} | ${item.brand} ${item.type} (${item.size})</option>`;
+      });
+    }
+
+    function updateOrderItemDetails() {
+      const itemId = document.getElementById('newOrderItemId').value;
+      const item = inventory.find(i => i.id === itemId);
+      const details = document.getElementById('orderItemDetails');
+
+      if (!item) {
+        details.innerHTML = '';
+        document.getElementById('newShippingTier').value = '';
+        document.getElementById('newShippingCost').value = '';
+        return;
+      }
+
+      const ship = shippingFromWeight(item.weight);
+      document.getElementById('newShippingTier').value = ship.tier;
+      document.getElementById('newShippingCost').value = ship.cost.toFixed(2);
+
+      details.innerHTML = `
+        <div class="details-item"><strong>SKU</strong><br>${item.sku}</div>
+        <div class="details-item"><strong>Item ID</strong><br>${item.id}</div>
+        <div class="details-item"><strong>Brand</strong><br>${item.brand}</div>
+        <div class="details-item"><strong>Type</strong><br>${item.type}</div>
+        <div class="details-item"><strong>Size / Color</strong><br>${item.size} / ${item.color}</div>
+        <div class="details-item"><strong>Rack</strong><br>${item.rack}</div>
+        <div class="details-item"><strong>Weight</strong><br>${item.weight ? item.weight + ' oz' : '-'}</div>
+        <div class="details-item"><strong>QC</strong><br>${item.notes || 'No notes'}</div>
+      `;
+    }
+
+    function addOrder() {
+      const itemId = document.getElementById('newOrderItemId').value;
+      const item = inventory.find(i => i.id === itemId);
+      if (!item) {
+        alert('Please select an inventory item.');
+        return;
+      }
+
+      const orderId = getNextOrderId();
+      const buyer = normalizeText(document.getElementById('newBuyerUsername').value);
+      const orderDate = document.getElementById('newOrderDate').value;
+      const salePrice = parseFloat(document.getElementById('newSalePrice').value || '0');
+      const shippingCost = parseFloat(document.getElementById('newShippingCost').value || '0');
+      const boosted = document.getElementById('newBoosted').value === 'yes';
+
+      if (!buyer || !orderDate || !salePrice) {
+        alert('Please fill in buyer username, order date, and sale price.');
+        return;
+      }
+
+      orders.push({
+        id: orderId,
+        itemId: item.id,
+        sku: item.sku,
+        buyer,
+        productType: item.type,
+        rack: item.rack,
+        salePrice,
+        shippingCost,
+        orderDate,
+        shipDate: '',
+        tracking: '',
+        status: 'Need to Ship',
+        boosted,
+        itemCost: item.cost
+      });
+
+      item.status = 'Sold';
+      lastOrderNumber++;
+      saveAppData();
+      renderAll();
+      closeModal('addOrderModal');
+
+      document.getElementById('newBuyerUsername').value = '';
+      document.getElementById('newSalePrice').value = '';
+    }
+
+    function getFilteredOrders() {
+      const q = document.getElementById('orderSearch').value.toLowerCase().trim();
+      const statusFilter = document.getElementById('orderStatusFilter').value;
+
+      return orders.filter(order => {
+        const matchesQuery =
+          !q ||
+          order.id.toLowerCase().includes(q) ||
+          order.itemId.toLowerCase().includes(q) ||
+          order.sku.toLowerCase().includes(q) ||
+          order.buyer.toLowerCase().includes(q);
+
+        const matchesStatus = !statusFilter || order.status === statusFilter;
+        return matchesQuery && matchesStatus;
+      });
+    }
+
+    function renderOrders() {
+      const tbody = document.getElementById('ordersBody');
+      const urgent = getFilteredOrders().filter(o => o.status === 'Need to Ship' && daysSince(o.orderDate) >= 2);
+
+      document.getElementById('urgentOrders').innerHTML = urgent.length
+        ? `<div class="alert">⚠️ ${urgent.length} order(s) need shipping soon.</div>`
+        : '';
+
+      tbody.innerHTML = '';
+      getFilteredOrders().forEach(order => {
+        const trackingCell = order.tracking
+          ? `<button class="icon-btn" onclick="alert('Tracking: ${order.tracking}')">View Tracking</button>`
+          : `<button class="icon-btn" onclick="openShipModal('${order.id}')">Add Tracking</button>`;
+
+        const cancelBtn = isAdmin()
+          ? `<button class="icon-btn" onclick="cancelOrder('${order.id}')">Cancel</button>`
+          : '';
+
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${order.id}</strong></td>
+            <td>${order.sku}</td>
+            <td>${order.itemId}</td>
+            <td>${order.buyer}</td>
+            <td>$${order.salePrice.toFixed(2)}</td>
+            <td>$${order.shippingCost.toFixed(2)}</td>
+            <td>$${calculateProfit(order).toFixed(2)}</td>
+            <td>${daysSince(order.orderDate)}</td>
+            <td><span class="badge ${order.status === 'Shipped' ? 'badge-shipped' : 'badge-warning'}">${order.status}</span></td>
+            <td>${trackingCell}</td>
+            <td>
+              <div class="action-row">
+                <button class="icon-btn" onclick="viewOrderDetails('${order.id}')">Details</button>
+                ${cancelBtn}
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function openShipModal(orderId) {
+      currentShipOrderId = orderId;
+      openModal('shipOrderModal');
+    }
+
+    function confirmShipment() {
+      const order = orders.find(o => o.id === currentShipOrderId);
+      if (!order) return;
+
+      const tracking = normalizeText(document.getElementById('trackingNumber').value);
+      const shipDate = document.getElementById('shipDate').value;
+
+      if (!tracking) {
+        alert('Please enter a tracking number.');
+        return;
+      }
+
+      order.tracking = tracking;
+      order.shipDate = shipDate || new Date().toISOString().slice(0,10);
+      order.status = 'Shipped';
+
+      document.getElementById('trackingNumber').value = '';
+      saveAppData();
+      renderAll();
+      closeModal('shipOrderModal');
+    }
+
+    function viewOrderDetails(orderId) {
+      const order = orders.find(o => o.id === orderId) || archiveOrders.find(o => o.id === orderId);
+      if (!order) return;
+      const item = inventory.find(i => i.id === order.itemId) || archiveInventory.find(i => i.id === order.itemId);
+
+      let html = `
+        <div class="details-grid">
+          <div class="details-item"><strong>Order ID</strong><br>${order.id}</div>
+          <div class="details-item"><strong>SKU</strong><br>${order.sku}</div>
+          <div class="details-item"><strong>Item ID</strong><br>${order.itemId}</div>
+          <div class="details-item"><strong>Buyer</strong><br>${order.buyer}</div>
+          <div class="details-item"><strong>Sale Price</strong><br>$${order.salePrice.toFixed(2)}</div>
+          <div class="details-item"><strong>Shipping</strong><br>$${order.shippingCost.toFixed(2)}</div>
+          <div class="details-item"><strong>Order Date</strong><br>${order.orderDate}</div>
+          <div class="details-item"><strong>Status</strong><br>${order.status}</div>
+          <div class="details-item"><strong>Ship Date</strong><br>${order.shipDate || '-'}</div>
+          <div class="details-item"><strong>Tracking</strong><br>${order.tracking || '-'}</div>
+          <div class="details-item"><strong>Rack</strong><br>${order.rack}</div>
+          <div class="details-item"><strong>Profit</strong><br>$${calculateProfit(order).toFixed(2)}</div>
+        </div>
+      `;
+
+      if (item) {
+        html += `<div class="sub-card"><h3>Inventory Info</h3>
+          <div class="details-grid">
+            <div class="details-item"><strong>Type</strong><br>${item.type}</div>
+            <div class="details-item"><strong>Brand</strong><br>${item.brand}</div>
+            <div class="details-item"><strong>Size</strong><br>${item.size}</div>
+            <div class="details-item"><strong>Color</strong><br>${item.color}</div>
+            <div class="details-item"><strong>Cost</strong><br>$${item.cost.toFixed(2)}</div>
+            <div class="details-item"><strong>Weight</strong><br>${item.weight ? item.weight + ' oz' : '-'}</div>
+          </div>
+          <p class="muted" style="margin-top:10px;">${item.notes || 'No QC notes.'}</p>
+          ${item.images && item.images.length ? `<div class="thumbs" style="margin-top:10px;">${item.images.map(src => `<img class="thumb" src="${src}" onclick="openImageModal('${src}')">`).join('')}</div>` : ''}
+        </div>`;
+      }
+
+      document.getElementById('detailsContent').innerHTML = html;
+      openModal('detailsModal');
+    }
+
+    function cancelOrder(orderId) {
+      if (!requireAdmin()) return;
+      if (!confirm('Cancel this order and move it to archive?')) return;
+
+      const index = orders.findIndex(o => o.id === orderId);
+      if (index === -1) return;
+      const order = orders[index];
+      order.status = 'Cancelled';
+      archiveOrders.push(order);
+      orders.splice(index, 1);
+
+      const item = inventory.find(i => i.id === order.itemId);
+      if (item && item.status === 'Sold') {
+        item.status = 'Listed';
+      }
+
+      saveAppData();
+      renderAll();
+    }
+
+    function renderRacks() {
+      const tbody = document.getElementById('racksBody');
+      tbody.innerHTML = '';
+      racks.forEach((rack, index) => {
+        const usage = rack.capacity ? Math.round((rack.current / rack.capacity) * 100) : 0;
+        const badgeClass = usage > 80 ? 'badge-cancelled' : usage > 60 ? 'badge-warning' : 'badge-listed';
+
+        const deleteBtn = isAdmin()
+          ? `<button class="icon-btn" onclick="deleteRack(${index})">Delete</button>`
+          : '';
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${rack.number}</td>
+            <td>${rack.section}</td>
+            <td>${rack.type}</td>
+            <td>${rack.current}</td>
+            <td>${rack.capacity}</td>
+            <td><span class="badge ${badgeClass}">${usage}%</span></td>
+            <td>${rack.notes || '-'}</td>
+            <td>${deleteBtn}</td>
+          </tr>
+        `;
+      });
+    }
+
+    function addRack() {
+      const number = normalizeText(document.getElementById('newRackNumber').value);
+      const section = normalizeText(document.getElementById('newRackSection').value);
+      const type = normalizeText(document.getElementById('newRackProductType').value) || 'Other';
+      const capacity = parseInt(document.getElementById('newRackCapacity').value || '0', 10);
+      const notes = normalizeText(document.getElementById('newRackNotes').value);
+
+      if (!number || !section || !capacity) {
+        alert('Please fill in rack number, section, and capacity.');
+        return;
+      }
+
+      racks.push({ number, section, type, current: 0, capacity, notes });
+      saveAppData();
+      renderAll();
+      closeModal('addRackModal');
+
+      ['newRackNumber','newRackSection','newRackProductType','newRackCapacity','newRackNotes']
+        .forEach(id => document.getElementById(id).value = '');
+    }
+
+    function deleteRack(index) {
+      if (!requireAdmin()) return;
+      if (!confirm('Delete this rack location?')) return;
+      racks.splice(index, 1);
+      saveAppData();
+      renderAll();
+    }
+
+    function populateRackSelect() {
+      const select = document.getElementById('newRackLocation');
+      const locations = racks.map(r => `${r.number}-${r.section}`);
+      select.innerHTML = '<option value="">Select Rack</option>' + locations.map(loc => `<option value="${loc}">${loc}</option>`).join('');
+    }
+
+    function populateFilters() {
+      const typeFilter = document.getElementById('inventoryTypeFilter');
+      const selectedType = typeFilter.value;
+      const types = [...new Set(inventory.map(i => i.type).concat(productTypeOptions))].filter(Boolean).sort();
+      typeFilter.innerHTML = '<option value="">All Types</option>' + types.map(t => `<option value="${t}">${t}</option>`).join('');
+      typeFilter.value = selectedType;
+
+      const rackFilter = document.getElementById('inventoryRackFilter');
+      const selectedRack = rackFilter.value;
+      const racksList = [...new Set(inventory.map(i => i.rack).concat(racks.map(r => `${r.number}-${r.section}`)))].filter(Boolean).sort();
+      rackFilter.innerHTML = '<option value="">All Racks</option>' + racksList.map(r => `<option value="${r}">${r}</option>`).join('');
+      rackFilter.value = selectedRack;
+    }
+
+    function updateRackCounts() {
+      racks.forEach(r => r.current = 0);
+      inventory.filter(i => i.status === 'Listed').forEach(item => {
+        const match = racks.find(r => `${r.number}-${r.section}` === item.rack);
+        if (match) match.current++;
+      });
+    }
+
+    function updateStats() {
+      const activeItems = inventory.filter(i => i.status === 'Listed').length;
+      const needToShip = orders.filter(o => o.status === 'Need to Ship').length;
+      const totalProfit = orders.reduce((sum, o) => sum + calculateProfit(o), 0);
+
+      const shipped = orders.filter(o => o.status === 'Shipped' && o.shipDate);
+      const avgShip = shipped.length
+        ? (shipped.reduce((sum, o) => sum + Math.ceil((new Date(o.shipDate) - new Date(o.orderDate)) / (1000*60*60*24)), 0) / shipped.length).toFixed(1)
+        : 0;
+
+      document.getElementById('statActiveItems').textContent = activeItems;
+      document.getElementById('statNeedToShip').textContent = needToShip;
+      document.getElementById('statTotalProfit').textContent = '$' + totalProfit.toFixed(2);
+      document.getElementById('statAvgShip').textContent = avgShip;
+    }
+
+    function renderAnalytics() {
+      let totalRevenue = 0;
+      let totalCosts = 0;
+      let totalFees = 0;
+
+      const tbody = document.getElementById('analyticsBody');
+      tbody.innerHTML = '';
+
+      orders.forEach(order => {
+        const fees = calculateFees(order.salePrice, order.shippingCost, order.boosted);
+        const revenue = order.salePrice + order.shippingCost;
+        const profit = revenue - fees.totalFees - order.itemCost;
+        const margin = revenue ? ((profit / revenue) * 100).toFixed(2) : '0.00';
+
+        totalRevenue += revenue;
+        totalCosts += order.itemCost;
+        totalFees += fees.totalFees;
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${order.id}</td>
+            <td>${order.sku}</td>
+            <td>$${order.salePrice.toFixed(2)}</td>
+            <td>$${(fees.paymentFeePercent + fees.paymentFeeFixed).toFixed(2)}</td>
+            <td>$${fees.boostedFee.toFixed(2)}</td>
+            <td>$${fees.totalFees.toFixed(2)}</td>
+            <td>$${order.itemCost.toFixed(2)}</td>
+            <td><strong>$${profit.toFixed(2)}</strong></td>
+            <td>${margin}%</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('analyticsRevenue').textContent = '$' + totalRevenue.toFixed(2);
+      document.getElementById('analyticsCosts').textContent = '$' + totalCosts.toFixed(2);
+      document.getElementById('analyticsFees').textContent = '$' + totalFees.toFixed(2);
+      document.getElementById('analyticsProfit').textContent = '$' + (totalRevenue - totalCosts - totalFees).toFixed(2);
+    }
+
+    function renderArchive() {
+      const ordersBody = document.getElementById('archiveOrdersBody');
+      const inventoryBody = document.getElementById('archiveInventoryBody');
+      ordersBody.innerHTML = '';
+      inventoryBody.innerHTML = '';
+
+      archiveOrders.forEach(order => {
+        ordersBody.innerHTML += `
+          <tr>
+            <td>${order.id}</td>
+            <td>${order.sku}</td>
+            <td>${order.itemId}</td>
+            <td>${order.buyer}</td>
+            <td><span class="badge badge-cancelled">${order.status}</span></td>
+            <td><button class="icon-btn" onclick="restoreOrder('${order.id}')">Restore</button></td>
+          </tr>
+        `;
+      });
+
+      archiveInventory.forEach(item => {
+        inventoryBody.innerHTML += `
+          <tr>
+            <td>${item.sku}</td>
+            <td>${item.id}</td>
+            <td>${item.type}</td>
+            <td>${item.brand}</td>
+            <td>${item.size}</td>
+            <td><span class="badge badge-cancelled">${item.status}</span></td>
+            <td><button class="icon-btn" onclick="restoreInventory('${item.id}')">Restore</button></td>
+          </tr>
+        `;
+      });
+    }
+
+    function restoreOrder(orderId) {
+      if (!requireAdmin()) return;
+      const index = archiveOrders.findIndex(o => o.id === orderId);
+      if (index === -1) return;
+
+      const order = archiveOrders[index];
+      order.status = 'Need to Ship';
+      orders.push(order);
+      archiveOrders.splice(index, 1);
+
+      const item = inventory.find(i => i.id === order.itemId);
+      if (item) item.status = 'Sold';
+
+      saveAppData();
+      renderAll();
+    }
+
+    function restoreInventory(itemId) {
+      if (!requireAdmin()) return;
+      const index = archiveInventory.findIndex(i => i.id === itemId);
+      if (index === -1) return;
+
+      const item = archiveInventory[index];
+      item.status = 'Listed';
+      inventory.push(item);
+      archiveInventory.splice(index, 1);
+
+      saveAppData();
+      renderAll();
+    }
+
+    function renderStaffPage() {
+      const tbody = document.getElementById('staffBody');
+      const message = document.getElementById('staffMessage');
+
+      if (!isAdmin()) {
+        tbody.innerHTML = '';
+        message.innerHTML = `<div class="alert">Only administrators can manage staff accounts.</div>`;
+        return;
+      }
+
+      message.innerHTML = '';
+      const users = getUsers();
+      tbody.innerHTML = '';
+
+      users.forEach(user => {
+        const roleBadge = user.role === 'admin'
+          ? '<span class="badge badge-admin">Admin</span>'
+          : '<span class="badge badge-staff">Staff</span>';
+
+        const canDelete = !(currentUser && currentUser.username === user.username);
+        const roleAction = user.role === 'admin'
+          ? `<button class="icon-btn" onclick="changeUserRole('${user.username}', 'staff')">Make Staff</button>`
+          : `<button class="icon-btn" onclick="changeUserRole('${user.username}', 'admin')">Make Admin</button>`;
+
+        const deleteAction = canDelete
+          ? `<button class="icon-btn" onclick="deleteUser('${user.username}')">Delete</button>`
+          : `<button class="icon-btn" disabled>Your Account</button>`;
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${user.username}</td>
+            <td>${roleBadge}</td>
+            <td>${new Date(user.createdAt).toLocaleString()}</td>
+            <td>
+              <div class="action-row">
+                ${roleAction}
+                ${deleteAction}
+              </div>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function changeUserRole(username, newRole) {
+      if (!requireAdmin()) return;
+      const users = getUsers();
+      const target = users.find(u => u.username === username);
+      if (!target) return;
+
+      target.role = newRole;
+      saveUsers(users);
+
+      if (currentUser && currentUser.username === username) {
+        saveCurrentUser({ username: currentUser.username, role: newRole });
+        currentUser = getCurrentUser();
+        applyRolePermissions();
+      }
+
+      renderStaffPage();
+    }
+
+    function deleteUser(username) {
+      if (!requireAdmin()) return;
+      if (currentUser && currentUser.username === username) {
+        alert('You cannot delete your own logged-in account.');
+        return;
+      }
+
+      if (!confirm(`Delete account "${username}"?`)) return;
+
+      let users = getUsers();
+      users = users.filter(u => u.username !== username);
+      saveUsers(users);
+      renderStaffPage();
+    }
+
+    function renderAll() {
+      updateRackCounts();
+      populateFilters();
+      renderInventory();
+      renderOrders();
+      renderRacks();
+      renderAnalytics();
+      renderArchive();
+      renderStaffPage();
+      updateStats();
+      applyRolePermissions();
+    }
+
+    function initializeSampleData() {
+      inventory = [
+        {id:'INV001', sku:'HDY-NIKE-M-BLK-001', type:'Hoodies', subcategory:'Pullover', brand:'Nike', size:'M', color:'Black', rack:'Rack 1-A', cost:15.00, listPrice:45.00, weight:16, status:'Sold', notes:'Good condition', images:[]},
+        {id:'INV002', sku:'PNT-LEVI-32X30-BLU-001', type:'Pants', subcategory:'Jeans', brand:"Levi's", size:'32x30', color:'Blue', rack:'Rack 1-B', cost:12.00, listPrice:38.00, weight:20, status:'Sold', notes:'Minor fade', images:[]},
+        {id:'INV003', sku:'SRT-ADID-L-WHT-001', type:'Shirts', subcategory:'Tee', brand:'Adidas', size:'L', color:'White', rack:'Rack 2-A', cost:8.00, listPrice:25.00, weight:8, status:'Sold', notes:'No flaws', images:[]},
+        {id:'INV004', sku:'SWP-CHAM-M-GRY-001', type:'Sweatpants', subcategory:'Joggers', brand:'Champion', size:'M', color:'Gray', rack:'Rack 2-C', cost:10.00, listPrice:32.00, weight:18, status:'Sold', notes:'No flaws', images:[]},
+        {id:'INV005', sku:'LNG-CARH-XL-NVY-001', type:'Long Sleeve', subcategory:'Workwear', brand:'Carhartt', size:'XL', color:'Navy', rack:'Rack 3-B', cost:14.00, listPrice:42.00, weight:14, status:'Listed', notes:'Very clean', images:[]}
+      ];
+
+      orders = [
+        {id:'ORD001', itemId:'INV001', sku:'HDY-NIKE-M-BLK-001', buyer:'@buyer123', productType:'Hoodies', rack:'Rack 1-A', salePrice:45.00, shippingCost:9.99, orderDate:'2026-03-10', shipDate:'2026-03-11', tracking:'1Z999AA10123456784', status:'Shipped', boosted:true, itemCost:15.00},
+        {id:'ORD002', itemId:'INV002', sku:'PNT-LEVI-32X30-BLU-001', buyer:'@fashionlover', productType:'Pants', rack:'Rack 1-B', salePrice:38.00, shippingCost:9.99, orderDate:'2026-03-11', shipDate:'', tracking:'', status:'Need to Ship', boosted:true, itemCost:12.00},
+        {id:'ORD003', itemId:'INV003', sku:'SRT-ADID-L-WHT-001', buyer:'@vintagehunter', productType:'Shirts', rack:'Rack 2-A', salePrice:25.00, shippingCost:4.99, orderDate:'2026-03-11', shipDate:'', tracking:'', status:'Need to Ship', boosted:true, itemCost:8.00},
+        {id:'ORD004', itemId:'INV004', sku:'SWP-CHAM-M-GRY-001', buyer:'@streetwear99', productType:'Sweatpants', rack:'Rack 2-C', salePrice:32.00, shippingCost:9.99, orderDate:'2026-03-09', shipDate:'2026-03-10', tracking:'1Z999AA10123456785', status:'Shipped', boosted:true, itemCost:10.00}
+      ];
+
+      racks = [
+        {number:'Rack 1', section:'A', type:'Hoodies', current:0, capacity:20, notes:'Top shelf: M-L, bottom shelf: XL-XXL'},
+        {number:'Rack 1', section:'B', type:'Pants', current:0, capacity:25, notes:'Organized by waist size'},
+        {number:'Rack 2', section:'A', type:'Shirts', current:0, capacity:30, notes:'Organized by size S-XXL'},
+        {number:'Rack 2', section:'C', type:'Sweatpants', current:0, capacity:20, notes:''},
+        {number:'Rack 3', section:'B', type:'Long Sleeve', current:0, capacity:25, notes:'Flannels and sweaters'}
+      ];
+
+      archiveInventory = [];
+      archiveOrders = [];
+      lastItemNumber = 5;
+      lastOrderNumber = 4;
+    }
+
+    (function init() {
+      const savedUser = getCurrentUser();
+      if (savedUser) {
+        currentUser = savedUser;
+        startApp();
+      } else {
+        switchAuthMode('login');
+      }
+    })();
+  </script>
+</body>
+</html>
